@@ -1,5 +1,5 @@
 {
-  "version": "1.3.18.5",
+  "version": "1.3.18.6",
   "description": "Animated sprite editor & pixel art tool",
   "homepage": "https://github.com/aseprite/aseprite",
   "license": {
@@ -9,12 +9,12 @@
   "notes": "As per the EULA, binaries built using this scoop package cannot be distributed.",
   "architecture": {
     "64bit": {
-      "url": "https://aseprite-builder.thecats1105.workers.dev/v1.3.18.5/Windows#/dl.zip",
-      "hash": "a63542f4077714432c874bcf540ea5b18da36ad16b605339bd7e30d604eee18f"
+      "url": "https://aseprite-builder.thecats1105.workers.dev/v1.3.18.6/Windows#/dl.zip",
+      "hash": "919146e453e7f52b864f63825607e1498017771ca22dc40cc12d796927c5781a"
     },
     "32bit": {
-      "url": "https://aseprite-builder.thecats1105.workers.dev/v1.3.18.5/Windows#/dl.zip",
-      "hash": "a63542f4077714432c874bcf540ea5b18da36ad16b605339bd7e30d604eee18f"
+      "url": "https://aseprite-builder.thecats1105.workers.dev/v1.3.18.6/Windows#/dl.zip",
+      "hash": "919146e453e7f52b864f63825607e1498017771ca22dc40cc12d796927c5781a"
     }
   },
   "shortcuts": [
