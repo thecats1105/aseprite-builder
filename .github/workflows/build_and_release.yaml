@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           if [[ "${{ runner.os }}" == "Windows" ]] ; then
-            choco install wget -y --no-progress
+            choco install wget unzip -y --no-progress
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Windows-Release-x64.zip
             7z x Skia-Windows-Release-x64.zip -oskia -y
           elif [[ "${{ runner.os }}" == "macOS" ]] ; then
