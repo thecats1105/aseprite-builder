@@ -29,7 +29,7 @@ jobs:
             libpixman-1-dev libfreetype6-dev libharfbuzz-dev zlib1g-dev \
             libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev \
             libfontconfig1-dev
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Aseprite
         shell: bash
         run: |
@@ -50,7 +50,7 @@ jobs:
             unzip Skia-Linux-Release-x64.zip -d skia
           fi
       - uses: aseprite/get-ninja@main
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@v1.13.0
         if: runner.os == 'Windows'
       - name: Generating Makefiles
         shell: bash
@@ -67,9 +67,10 @@ jobs:
           fi
 
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=10.9 \
             -DENABLE_TESTS=OFF \
+            -DENABLE_I18N_STRINGS=ON \
             -DENABLE_SCRIPTING=$enable_scripting \
             -DENABLE_CCACHE=$enable_ccache \
             -DLAF_BACKEND=$laf_backend \
@@ -85,12 +86,52 @@ jobs:
         working-directory: aseprite/build/bin
         shell: bash
         run: find . -mindepth 1 ! \( -name 'aseprite' -o -name 'aseprite.exe' -o -name 'data' -prune -o -name 'Aseprite.app' -prune \) -exec rm -rf {} +
+      - name: Verify bundled translations
+        working-directory: aseprite/build/bin
+        shell: bash
+        run: |
+          data_dir=data
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            data_dir=Aseprite.app/Contents/Resources/data
+          fi
+          strings_dir="$data_dir/strings.git"
+
+          translation_found=false
+          for translation in "$strings_dir"/*.ini; do
+            if [[ "${translation##*/}" != en.ini && -f "$translation" ]] &&
+                grep -Eq '^[[:space:]]*\[[^]]+\]' "$translation"; then
+              translation_found=true
+              break
+            fi
+          done
+          if [[ "$translation_found" != true ]]; then
+            echo "No non-English translation content found in $strings_dir" >&2
+            exit 1
+          fi
+
+          # Keep translations and licensing files; omit only Git metadata.
+          rm -rf "$strings_dir/.git"
       - name: Make portable zip
         working-directory: aseprite/build/bin
         run: echo '# This file is here so Aseprite behaves as a portable program' > aseprite.ini
+      - name: Verify Linux executable
+        if: runner.os == 'Linux'
+        timeout-minutes: 2
+        working-directory: aseprite/build/bin
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/verify-linux.sh"
       - name: Create release
+        if: runner.os != 'macOS'
         working-directory: aseprite/build/bin
         run: 7z -tzip a Aseprite-${{ github.event.inputs.tag }}-${{ runner.os }}.zip *
+      - name: Package and verify macOS archive
+        if: runner.os == 'macOS'
+        timeout-minutes: 10
+        working-directory: aseprite/build/bin
+        shell: bash
+        env:
+          ARCHIVE_NAME: Aseprite-${{ github.event.inputs.tag }}-${{ runner.os }}.zip
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/package-macos.sh" "$ARCHIVE_NAME"
       - name: Upload build
         uses: ryand56/r2-upload-action@latest
         with:
@@ -110,7 +151,7 @@ jobs:
           sha256sum aseprite/build/bin/Aseprite-${{ github.event.inputs.tag }}-${{ runner.os }}.zip | cut -d ' ' -f 1 > windows_hash.txt
       - name: Upload Hash Artifact
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-hash
           path: windows_hash.txt
@@ -122,7 +163,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
         with:
@@ -130,7 +171,7 @@ jobs:
       - name: Install dependencies
         run: bun install
       - name: Download Windows Hash
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: windows-hash
       - name: Update aseprite.json
